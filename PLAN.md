@@ -68,7 +68,8 @@ so: the status row shows `SIGNED, NOT ENCRYPTED`.
 
 **Encryption comes later**, by one of three routes, and the protocol
 leaves room for either (a version number, and the message text as one
-opaque field):
+opaque field). The proposed design, with the last route, is
+[docs/ENCRYPTION.md](docs/ENCRYPTION.md):
 
 | Route | Needs |
 |---|---|

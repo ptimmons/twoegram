@@ -112,39 +112,11 @@ relay are not involved.
 - [ ] **b049** on the card. Open Pinchy, then Hermes: neither row has a
   diamond while nothing is new. Open-Apple-N still says
   `NOTHING NEW ELSEWHERE`.
-- [ ] Then the unread fix's two checks below, which b048 could not show.
+- [x] Then the unread fix's two checks (see "Passed").
 - [ ] **b050**, the new wording: the splash says `Authenticated chat
   for your Apple //e`. In Settings, the help under Add a gateway,
   Passphrase, Start over with a new key and Remove the key from the
   card reads as asked, nothing cut off at the right.
-
-### The unread fix (OpenClaw plugin 1.2.1, Hermes plugin 1.1.1, relay 0.1.1)
-
-Found 2026-11-20 through the relay, though it happens direct too.
-Switch agents within 5 seconds of an answer, before the Apple's next
-idle poll, and the agent you left keeps a diamond for the answer you
-just read. A gateway now counts what a poll returns as seen, not only
-what `after` says (PROTOCOL.md, `poll`). The relay keeps its own count
-for what its quiet polls take. The disk is unchanged. Put all three in
-place together: a relay 0.1.1 in front of an older gateway counts the
-quiet polls' finds twice for an agent sharing that gateway.
-
-- [ ] **claw1:** `build/openclaw-twoegram-1.2.1.tgz` (checksum
-  `f41383f66e8f27b10a1cf1fe1f4429e9599cdf59d22d2802bb92901c24037afc`), installed as
-  INSTALL.md steps 1 and 2 say (`openclaw gateway stop` first), then
-  `openclaw gateway start`. `openclaw plugins list` shows `a2` at 1.2.1.
-- [ ] **The mini:** `hermes/twoegram` copied over
-  `~/.hermes/plugins/twoegram`, then `hermes gateway restart`.
-- [ ] **The relay:** `build/twoegram-relay-0.1.1.tgz` (checksum
-  `dfce6946c3d0232a86fa7f22492c5ac07e7acd6a1f809582b601076ea72c8210`)
-  to the container. Unpack it, `sudo twoegram-relay/install.sh`, then
-  `sudo systemctl restart twoegram-relay`. Its gateways and Apples stay.
-- [ ] Send to Pinchy, and switch to Hermes as soon as the answer is on
-  the screen. Wait 30 seconds: Pinchy has no diamond. The same the
-  other way round.
-- [ ] While you're on Hermes, have Pinchy send something (or wait for a
-  late answer): Pinchy's diamond comes within about 20 seconds, and
-  goes once you open Pinchy.
 
 ### The relay on a Proxmox LXC (R3 and R4)
 
@@ -281,6 +253,10 @@ to make the container: unprivileged Ubuntu LTS, with a fixed address.
   ```
 
 ## Passed
+
+- **The unread fix** (reported 2026-12-01; OpenClaw plugin 1.2.1, Hermes
+  plugin 1.1.1, relay 0.1.1): switching agents just after an answer no
+  longer leaves a diamond for a message already read.
 
 - **The probe's Keystream line** (2026-12-01, `A2PROBE` marked b056,
   card firmware 1.50): 600 `HASH` calls of 48 bytes took 5 s in each of
