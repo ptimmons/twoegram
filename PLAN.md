@@ -66,14 +66,15 @@ token, which the OpenClaw docs describe as full operator access.
 and any device that can capture LAN traffic can read it. The client says
 so: the status row shows `SIGNED, NOT ENCRYPTED`.
 
-**Encryption comes later**, by one of two routes, and the protocol
+**Encryption comes later**, by one of three routes, and the protocol
 leaves room for either (a version number, and the message text as one
 opaque field):
 
 | Route | Needs |
 |---|---|
 | The card's TLS: the plugin fetches its own Let's Encrypt certificate at onboarding, by DNS challenge | a domain or dynamic-DNS name with a DNS API; trusts the card's whole root store, so signing stays |
-| ChaCha20 on the Apple, under a key derived at the handshake | about 1K of 6502 code and a delay on each reply (not measured); no certificate and no outside authority |
+| ChaCha20 on the Apple, under a key derived at the handshake | 2.9K of 6502 code and 512 bytes of tables, unrolled; about 1.0 s for a 1,900-byte reply (34,675 cycles for each 64 bytes, in sim65); no certificate and no outside authority |
+| A keystream from the card's `HASH`, XORed on the Apple, under a key derived at the handshake | 0.5 to 0.6 s for a 1,900-byte reply, before the XOR (600 calls in 5 s on the card, 2026-12-01); our own construction, so it needs a design review; no certificate and no outside authority |
 
 ### The handshake and the signatures
 
@@ -263,7 +264,7 @@ gateway's address and port.
 | 6 ✅ | The plugin inside OpenClaw: install, routes, inbound, outbound, allowlist, sessions, CLI | Vitest ✅, scratch OpenClaw 2026.11.3 on the Mac ✅ (no model), **your gateway and the real card ✅** (2026-11-16, b010) |
 | 7 ✅ | Error states: every failure said plainly, and recovered from where it can be (the agent list and unread marks were done in b010; the lock and passphrase moved to section 9, item 6) | host tests ✅, **real card and your gateway ✅** (b017) |
 | 8 ✅ | Manual with a security chapter, release disk, plugin package; `openclaw security audit` clean | scratch gateways ✅, **real card and your gateway ✅** (b019, plugin 1.0.1) |
-| later | Encryption, by one of the two routes in section 2 | |
+| later | Encryption, by one of the three routes in section 2 | |
 
 0 and 1 are independent. 6 needs only 1.
 

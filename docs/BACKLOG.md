@@ -223,20 +223,6 @@ quiet polls' finds twice for an agent sharing that gateway.
 
 ## Waiting
 
-### The probe's Keystream line (timing for encryption)
-
-Added 2026-11-30, not yet run on the card. `A2PROBE` times 600 short
-`HASH` calls, to choose between a keystream from the card and ChaCha20
-on the Apple (PLAN.md section 2). It needs a network link and a valid
-`A2PROBE.CFG`, but runs even if the dev server does not answer. It is on
-the next `make disk` or later. The test key in
-`probe.cfg` fails its check character (2026-11-30), so pair a new one
-first: PROBE.md, steps 1 and 2.
-
-- [ ] Run `A2PROBE` on the card. The Keystream line shows the seconds
-  for 10 full replies; [PROBE.md](PROBE.md), "What it reports", says how
-  to read it. Note the number here.
-
 ### 1. The relay on a Proxmox LXC (R3 and R4, relay 0.1.0, built 2026-11-18)
 
 Steps: [relay/README.md](../relay/README.md), "On a Proxmox LXC", with
@@ -275,6 +261,9 @@ to make the container: unprivileged Ubuntu LTS, with a fixed address.
 
 ## To do by hand
 
+- **Before the next probe run:** the test key in `probe.cfg` fails its
+  check character. Pair a new one (PROBE.md, steps 1 and 2).
+
 - **Optional: Hermes as a background service on the Mac mini**, so it
   comes back after a reboot. I was not allowed to do this over SSH:
 
@@ -292,6 +281,13 @@ to make the container: unprivileged Ubuntu LTS, with a fixed address.
   ```
 
 ## Passed
+
+- **The probe's Keystream line** (2026-12-01, `A2PROBE` marked b056,
+  card firmware 1.50): 600 `HASH` calls of 48 bytes took 5 s in each of
+  three runs, so 0.5 to 0.6 s for a full reply, against about 1.0 s for
+  ChaCha20 on the Apple. The last hash matched the known answer, and
+  every other check passed. The W test was skipped: bytes 15-31 hold
+  Twoegram's own key.
 
 - **No keys lost while typing** (2026-11-25, b054): the //e latches only
   the last key, and Twoegram caught keys only while waiting on the card,
