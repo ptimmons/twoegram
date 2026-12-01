@@ -11,10 +11,12 @@
  *   6. a poll after 6 s idle (inside the card's 8 s keep-alive) and after
  *      10 s (outside it); the dev server logs each new connection
  *   7. a replayed request and a forged one, both refused
- *   8. 20 HMACs of 1,900 bytes, timed
- *   9. the card's prefs blob: are bytes 15-31 free? optionally a write
+ *   8. 50 HMACs of 1,900 bytes, timed
+ *   9. 600 short HASHes, timed: what encrypting 10 full replies with a
+ *      keystream from the card would cost
+ *  10. the card's prefs blob: are bytes 15-31 free? optionally a write
  *      and restore, only if you press W
- *  10. a ProDOS block read of the boot volume, after all of the above
+ *  11. a ProDOS block read of the boot volume, after all of the above
  */
 #include <apple2.h>
 #include <fcntl.h>
@@ -532,6 +534,76 @@ static void hmac_speed(void)
     say("HMAC", buf);
 }
 
+/*
+ * Could the card's HASH make a keystream (encryption, PLAN.md section 2)?
+ * A 1,900-byte reply needs 60 hashes of 32 bytes each. The HMAC line times
+ * mostly bytes moved; this times many short calls, so mostly the card's
+ * turnaround, which nothing else measures. 600 calls is 10 full replies.
+ * Each hashes 48 bytes: 0 to 43, then a 4-byte counter, low byte first.
+ * This is a timing only: nothing here is a cipher or a real key.
+ */
+#define KS_CALLS    600
+
+static void keystream_speed(void)
+{
+    /* SHA-256 of the last call's 48 bytes, from the Mac's hashlib. A wrong
+     * length once made a fast time that meant nothing (milestone 2). */
+    static const uint8_t want[32] = {
+        0x52, 0x98, 0xee, 0xe1, 0xb1, 0x48, 0x68, 0x04,
+        0xc8, 0x28, 0x32, 0x67, 0x2c, 0x7f, 0x5c, 0x97,
+        0xa6, 0x56, 0xf7, 0x88, 0x9b, 0x3d, 0xab, 0xfd,
+        0x5d, 0xad, 0xd6, 0xea, 0xc3, 0x58, 0x91, 0xe8
+    };
+    static uint8_t in[48], out[32];
+    uint32_t t0, t1;
+    uint16_t n;
+    uint8_t rc;
+    char *s;
+
+    line("Keystream", "600 short hashes...", 0);
+    memset(in, 0, sizeof in);
+    for (n = 0; n < 44; ++n) {
+        in[n] = (uint8_t)n;
+    }
+
+    /* Start as the card's clock changes: it counts whole seconds. Bounded,
+     * in case it never does. */
+    t0 = uptime();
+    n = 0;
+    do {
+        t1 = uptime();
+    } while (t1 == t0 && ++n < 2000);
+    if (!t0 || !t1 || t1 == t0) {
+        fail("Keystream", "the card's clock is not running", 0);
+        return;
+    }
+    t0 = t1;
+    for (n = 0; n < KS_CALLS; ++n) {
+        in[44] = (uint8_t)n;
+        in[45] = (uint8_t)(n >> 8);
+        start = ticks;          /* idle()'s limit is for each call */
+        rc = cogs_sha256(in, sizeof in, out);
+        if (rc) {
+            fmt_u32(fmt_str(buf, "failed at call "), n + 1);
+            fail("Keystream", buf, rc);
+            return;
+        }
+    }
+    t1 = uptime();
+    if (memcmp(out, want, sizeof want)) {
+        fail("Keystream", "the last hash is WRONG: the time means nothing", 0);
+        return;
+    }
+    if (t1 < t0) {
+        fail("Keystream", "the card's clock went back, or stopped answering", 0);
+        return;
+    }
+    s = fmt_str(buf, "600 x 48 bytes in ");
+    s = fmt_u32(s, t1 - t0);
+    fmt_str(s, " s by the card's clock (10 full replies)");
+    say("Keystream", buf);
+}
+
 static void prefs(void)
 {
     static uint8_t orig[COGS_PREFS_MAX], blob[COGS_PREFS_MAX], back[COGS_PREFS_MAX];
@@ -689,6 +761,7 @@ int main(void)
         attacks();
     }
     hmac_speed();
+    keystream_speed();
     prefs();
     cogs_idle = NULL;
     disk();

@@ -407,12 +407,22 @@ no settings stored yet, the probe does not offer the write.
 | Idle 6 s / Idle 10 s | the seconds waited, and the connection: "(the same)" after 6 s, "(a NEW one)" after 10 s if keep-alive works as the reference describes | keep-alive reuse; the waits ignore the keyboard |
 | Replay | refused, code 5, signed | |
 | Forgery | refused, code 3, unsigned | |
-| HMAC | 20 x 1,900 bytes, frames | how fast the card signs a full reply |
+| HMAC | 50 x 1,900 bytes, seconds by the card's clock | how fast the card signs a full reply |
+| Keystream | 600 x 48 bytes, seconds by the card's clock | what encryption with a keystream from the card's `HASH` would add to a reply (below) |
 | Prefs | bytes stored; whether 15-31 are free | where the real key can live |
 | Prefs W | written, read back, restored (or skipped) | |
 | Disk | block 2 read after all the requests | the card's disk and HTTP traffic coexist |
 
 Frames are 1/60 s, counted while waiting, so they are a lower bound.
+
+**Reading the Keystream line.** A full reply (1,900 bytes) would need 60
+hashes, so 600 is 10 full replies: the seconds shown, divided by 10, are
+the delay on one, not counting the XOR. The clock counts whole seconds,
+so the true time is between the number shown and one more. The probe
+checks the last hash against a known answer. For comparison, ChaCha20 in
+6502 code takes about 1.0 s for the same reply (34,675 cycles for each
+64 bytes, measured in sim65 on 2026-11-30, not on the Apple): more than
+10 s shown here means ChaCha20 is the faster route.
 
 **Please send** a photo of the screen and the dev server's log from the
 run. The photo carries the probe's build number and the server's commit,

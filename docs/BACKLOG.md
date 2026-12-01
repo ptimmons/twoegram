@@ -223,6 +223,20 @@ quiet polls' finds twice for an agent sharing that gateway.
 
 ## Waiting
 
+### The probe's Keystream line (timing for encryption)
+
+Added 2026-11-30, not yet run on the card. `A2PROBE` times 600 short
+`HASH` calls, to choose between a keystream from the card and ChaCha20
+on the Apple (PLAN.md section 2). It needs a network link and a valid
+`A2PROBE.CFG`, but runs even if the dev server does not answer. It is on
+the next `make disk` or later. The test key in
+`probe.cfg` fails its check character (2026-11-30), so pair a new one
+first: PROBE.md, steps 1 and 2.
+
+- [ ] Run `A2PROBE` on the card. The Keystream line shows the seconds
+  for 10 full replies; [PROBE.md](PROBE.md), "What it reports", says how
+  to read it. Note the number here.
+
 ### 1. The relay on a Proxmox LXC (R3 and R4, relay 0.1.0, built 2026-11-18)
 
 Steps: [relay/README.md](../relay/README.md), "On a Proxmox LXC", with
