@@ -7,6 +7,8 @@
 // It listens on loopback unless told otherwise. Give --host 0.0.0.0 (or
 // the Mac's LAN address) for the Apple to reach it, and never forward the
 // port to the internet: the protocol signs but does not encrypt.
+//
+// It also answers POST /a2/echo (src/echo.ts), which no gateway does.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -14,6 +16,7 @@ import { createServer } from "node:http";
 import { parseArgs } from "node:util";
 import { EchoAgent } from "./agent.ts";
 import { DeviceStore } from "./devices.ts";
+import { handleEcho } from "./echo.ts";
 import { A2Server } from "./server.ts";
 
 const { values } = parseArgs({
@@ -59,6 +62,7 @@ const http = createServer((req, res) => {
     res.writeHead(404).end();
     return;
   }
+  if (handleEcho(req, res, (l) => console.log(`${new Date().toISOString()} ${l}`))) return; // A2PROBE's Binary line
   devices.reload(); // pick up `npm run pair` without a restart
   void server.handle(req, res);
 });

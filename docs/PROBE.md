@@ -407,6 +407,7 @@ no settings stored yet, the probe does not offer the write.
 | Idle 6 s / Idle 10 s | the seconds waited, and the connection: "(the same)" after 6 s, "(a NEW one)" after 10 s if keep-alive works as the reference describes | keep-alive reuse; the waits ignore the keyboard |
 | Replay | refused, code 5, signed | |
 | Forgery | refused, code 3, unsigned | |
+| Binary | 512 bytes up and back, all 256 values intact, both content types | whether the card carries every byte value (encryption sends binary bodies, ENCRYPTION.md section 9). It needs the dev server's `/a2/echo`: a gateway answers 404 |
 | HMAC | 50 x 1,900 bytes, seconds by the card's clock | how fast the card signs a full reply |
 | Keystream | 600 x 48 bytes, seconds by the card's clock | what encryption with a keystream from the card's `HASH` would add to a reply (below) |
 | Prefs | bytes stored; whether 15-31 are free | where the real key can live |
@@ -414,6 +415,13 @@ no settings stored yet, the probe does not offer the write.
 | Disk | block 2 read after all the requests | the card's disk and HTTP traffic coexist |
 
 Frames are 1/60 s, counted while waiting, so they are a lower bound.
+
+**Reading the Binary line.** The probe sends 512 bytes (0 to 255, then
+255 to 0) to `/a2/echo`, unsigned. The server answers with the SHA-256 of
+what it got, then the bytes themselves, and logs whether they were
+intact. A wrong hash means the way up changed the bytes; a wrong byte
+after it, the way down. It asks twice, once for an
+`application/octet-stream` reply and once for `text/plain`.
 
 **Reading the Keystream line.** A full reply (1,900 bytes) would need 60
 hashes, so 600 is 10 full replies: the seconds shown, divided by 10, are

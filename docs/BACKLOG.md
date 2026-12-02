@@ -254,6 +254,12 @@ to make the container: unprivileged Ubuntu LTS, with a fixed address.
 
 ## Passed
 
+- **The probe's Binary line** (2026-12-01, `A2PROBE` marked b056, card
+  firmware 1.50): 512 bytes holding all 256 values went up to the dev
+  server's `/a2/echo` and came back unchanged, as `application/octet-stream`
+  and as `text/plain`, in two runs; the server's log saw them intact. So
+  encryption's binary bodies need no encoding (ENCRYPTION.md section 9).
+
 - **The unread fix** (reported 2026-12-01; OpenClaw plugin 1.2.1, Hermes
   plugin 1.1.1, relay 0.1.1): switching agents just after an answer no
   longer leaves a diamond for a message already read.

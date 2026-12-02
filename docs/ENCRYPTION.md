@@ -226,10 +226,13 @@ smaller, slower, looped version would be the one to try.
 
 ## 9. Open questions
 
-1. **Are bodies binary-safe on the card?** Version 1 sends only printable
-   text, newlines and `$02`. This needs every byte value, both ways,
-   through `HTTP` and DATA events. **Test this first:** if it fails,
-   bodies need an encoding, and 1,900 bytes no longer fits the 2K buffer.
+1. ~~**Are bodies binary-safe on the card?**~~ **Yes** (2026-12-01,
+   firmware 1.50). `A2PROBE`'s Binary line sent 512 bytes holding every
+   byte value, `$00` first, to the dev server's `/a2/echo`, and got them
+   back unchanged, with the reply sent as `application/octet-stream` and
+   as `text/plain`, in two runs. The server saw the bytes intact too. So
+   bodies need no encoding. Not tested: a binary body near 2K, though
+   version 1 already carries text replies of 1,900 bytes.
 2. **Section 4's assumption**, for the reviewer, with HMAC for each block
    as the alternative, at twice the time.
 3. **Should a gateway refuse version 1** from a device once it has used
@@ -238,8 +241,9 @@ smaller, slower, looped version would be the one to try.
 
 ## 10. Building it
 
-1. **The probe:** a binary echo in the dev server, and an `A2PROBE` line
-   that sends and gets back all 256 byte values. On the card.
+1. ~~**The probe:** a binary echo in the dev server, and an `A2PROBE` line
+   that sends and gets back all 256 byte values. On the card.~~ Passed,
+   2026-12-01 (section 9).
 2. **Review** of sections 3 to 5.
 3. **Vectors**, from the TypeScript: keys, blocks, a hello, requests and
    replies, REPLAY. Python and the host C tests check the same bytes.

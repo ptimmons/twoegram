@@ -11,6 +11,8 @@
  *   6. a poll after 6 s idle (inside the card's 8 s keep-alive) and after
  *      10 s (outside it); the dev server logs each new connection
  *   7. a replayed request and a forged one, both refused
+ *  7b. all 256 byte values up and back through the dev server's echo,
+ *      for encryption's binary bodies
  *   8. 50 HMACs of 1,900 bytes, timed
  *   9. 600 short HASHes, timed: what encrypting 10 full replies with a
  *      keystream from the card would cost
@@ -506,6 +508,86 @@ static void attacks(void)
     }
 }
 
+/*
+ * Can the card carry every byte value both ways? Protocol version 2 sends
+ * binary bodies (docs/ENCRYPTION.md section 9). 512 bytes go up, 0 to 255
+ * then 255 to 0, to the dev server's /a2/echo (openclaw/src/echo.ts),
+ * which answers with the SHA-256 of what it got and then the bytes
+ * themselves: the hash tells whether the way up changed anything, the
+ * bytes whether the way down did. Once as application/octet-stream, once
+ * as text/plain, in case the card treats them differently. Unsigned: no
+ * gateway answers this, and it needs no session.
+ */
+#define BIN_LEN     512
+
+static uint8_t bin_try(uint8_t text, const uint8_t *out, uint8_t *in)
+{
+    /* SHA-256 of the pattern, from the Mac's hashlib */
+    static const uint8_t want[32] = {
+        0x1c, 0x74, 0x54, 0xfd, 0xb5, 0x78, 0x3a, 0x77,
+        0x69, 0x3d, 0x56, 0x6d, 0xe1, 0xea, 0x54, 0xb3,
+        0xf3, 0xba, 0x55, 0x8f, 0x48, 0xaa, 0xe8, 0xf7,
+        0x82, 0xc1, 0x99, 0xc8, 0x4e, 0x35, 0x51, 0x43
+    };
+    const char *kind = text ? " (text/plain)" : " (octet-stream)";
+    uint16_t got, status, i;
+    uint8_t rc;
+    char *p;
+
+    p = fmt_str(fmt_str(target, ses_base), "/a2/echo");
+    if (text) {
+        fmt_str(p, "?t=text");
+    }
+    tick_reset();
+    start = ticks;
+    rc = cogs_http("POST", target, "Content-Type: application/octet-stream", out, BIN_LEN,
+                   COGS_HTTP_KEEPALIVE, in, 32 + BIN_LEN + 16, &got, &status);
+    if (rc) {
+        fmt_str(fmt_str(buf, "no answer"), kind);
+        fail("Binary", buf, rc);
+        return 0;
+    }
+    if (status != 200) {
+        p = fmt_u32(fmt_str(buf, "HTTP "), status);
+        fmt_str(fmt_str(p, kind), status == 404 ? ": a dev server without the echo?" : "");
+        fail("Binary", buf, 0);
+        return 0;
+    }
+    if (got < 32 || memcmp(in, want, 32)) {
+        fmt_str(fmt_str(buf, "the server got different bytes: the way UP changed them"), kind);
+        fail("Binary", buf, 0);
+        return 0;
+    }
+    for (i = 0; i < BIN_LEN && 32 + i < got && in[32 + i] == out[i]; ++i) {
+    }
+    if (i < BIN_LEN || got != 32 + BIN_LEN) {
+        p = fmt_u32(fmt_str(buf, "the way DOWN changed them: "), got - 32);
+        p = fmt_u32(fmt_str(p, " bytes back, first wrong "), i);
+        if (i < BIN_LEN && 32 + i < got) {
+            p = fmt_hex8(fmt_str(fmt_hex8(fmt_str(p, ": "), in[32 + i]), " for "), out[i]);
+        }
+        fmt_str(p, kind);
+        fail("Binary", buf, 0);
+        return 0;
+    }
+    return 1;
+}
+
+static void binary(void)
+{
+    static uint8_t out[BIN_LEN], in[32 + BIN_LEN + 16];
+    uint16_t i;
+
+    line("Binary", "512 bytes up and back...", 0);
+    for (i = 0; i < 256; ++i) {
+        out[i] = (uint8_t)i;
+        out[BIN_LEN - 1 - i] = (uint8_t)i;
+    }
+    if (bin_try(0, out, in) && bin_try(1, out, in)) {
+        say("Binary", "512 bytes up and back, all 256 values intact, both content types");
+    }
+}
+
 static void hmac_speed(void)
 {
     static uint8_t big[1900];
@@ -760,6 +842,7 @@ int main(void)
         idle_poll("Idle 10 s", 10);
         attacks();
     }
+    binary();
     hmac_speed();
     keystream_speed();
     prefs();

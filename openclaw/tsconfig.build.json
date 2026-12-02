@@ -16,6 +16,7 @@
   ],
   "exclude": [
     "src/cli.ts",
-    "src/dev-server.ts"
+    "src/dev-server.ts",
+    "src/echo.ts"
   ]
 }
